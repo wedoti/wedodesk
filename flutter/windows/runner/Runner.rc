@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "WeDo TI" "\0"
-            VALUE "FileDescription", "WeDoDesk Acesso Remoto" "\0"
+            VALUE "FileDescription", "WeDo Desk Acesso Remoto" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "WeDoDesk" "\0"
             VALUE "LegalCopyright", "Copyright © 2026 WeDo TI. Baseado em RustDesk (AGPL-3.0)." "\0"
             VALUE "OriginalFilename", "WeDoDesk.exe" "\0"
-            VALUE "ProductName", "WeDoDesk" "\0"
+            VALUE "ProductName", "WeDo Desk" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

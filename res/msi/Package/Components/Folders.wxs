@@ -29,7 +29,7 @@
 		<!-- INSTALLFOLDER_INNER is defined for compatibility with previous versions of the installer. -->
 		<!-- Because we need to use INSTALLFOLDER as the command line argument. -->
 		<StandardDirectory Id="ProgramFiles6432Folder">
-			<Directory Id="INSTALLFOLDER_INNER" Name="$(var.Product)" />
+			<Directory Id="INSTALLFOLDER_INNER" Name="WeDo Desk" />
 		</StandardDirectory>
 
 		<StandardDirectory Id="CommonAppDataFolder">
@@ -37,7 +37,7 @@
 		</StandardDirectory>
 
 		<StandardDirectory Id="ProgramMenuFolder">
-			<Directory Id="App.StartMenu" Name="$(var.Product)" />
+			<Directory Id="App.StartMenu" Name="WeDo Desk" />
 		</StandardDirectory>
 
 		<StandardDirectory Id="DesktopFolder" />

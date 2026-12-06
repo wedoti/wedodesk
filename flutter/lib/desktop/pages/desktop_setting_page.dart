@@ -2595,7 +2595,7 @@ class _AboutState extends State<_About> {
       final scrollController = ScrollController();
       return SingleChildScrollView(
         controller: scrollController,
-        child: _Card(title: translate('About WeDoDesk'), children: [
+        child: _Card(title: translate('About WeDo Desk'), children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2643,7 +2643,7 @@ class _AboutState extends State<_About> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'WeDo TI — WeDoDesk\nBaseado em código aberto RustDesk (AGPL-3.0)\n$license',
+                            'WeDo TI — WeDo Desk\nBaseado em código aberto RustDesk (AGPL-3.0)\n$license',
                             style: const TextStyle(color: Colors.white),
                           ),
                           Text(
