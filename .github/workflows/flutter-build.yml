@@ -193,6 +193,7 @@ jobs:
           p = "libs/hbb_common/src/config.rs"
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
+          s = s.replace('pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = Default::default();', 'pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(HashMap::from([("approve-mode".to_owned(), "click".to_owned())]));')
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
           s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
           s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
@@ -851,6 +852,7 @@ jobs:
           p = "libs/hbb_common/src/config.rs"
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
+          s = s.replace('pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = Default::default();', 'pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(HashMap::from([("approve-mode".to_owned(), "click".to_owned())]));')
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
           s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
           s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
@@ -1056,6 +1058,7 @@ jobs:
           p = "libs/hbb_common/src/config.rs"
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
+          s = s.replace('pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = Default::default();', 'pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(HashMap::from([("approve-mode".to_owned(), "click".to_owned())]));')
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
           s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
           s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
@@ -1568,6 +1571,7 @@ jobs:
           p = "libs/hbb_common/src/config.rs"
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
+          s = s.replace('pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = Default::default();', 'pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(HashMap::from([("approve-mode".to_owned(), "click".to_owned())]));')
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
           s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
           s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
@@ -1868,6 +1872,7 @@ jobs:
           p = "libs/hbb_common/src/config.rs"
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
+          s = s.replace('pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = Default::default();', 'pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(HashMap::from([("approve-mode".to_owned(), "click".to_owned())]));')
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
           s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
           s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
@@ -3070,6 +3075,7 @@ jobs:
           p = "libs/hbb_common/src/config.rs"
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
+          s = s.replace('pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = Default::default();', 'pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(HashMap::from([("approve-mode".to_owned(), "click".to_owned())]));')
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
           s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
           s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
