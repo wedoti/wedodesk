@@ -582,9 +582,8 @@ jobs:
         if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA != 'true'
         shell: bash
         run: |
-          for f in ./SignOutput/rustdesk-*.exe ./SignOutput/rustdesk-*.msi; do
-            [ -e "$f" ] && mv "$f" "${f/\/rustdesk-/\/wedodesk-}"
-          done
+          [ -e "./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi" ] && mv "./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi" "./SignOutput/wedodesk-${{ env.VERSION }}.msi"
+          [ -e "./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe" ] && mv "./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe" "./SignOutput/wedodesk-${{ env.VERSION }}.exe"
 
       - name: Upload Windows WeDoDesk artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -592,8 +591,8 @@ jobs:
         with:
           name: wedodesk-windows-${{ matrix.job.arch }}
           path: |
-            ./SignOutput/wedodesk-*.msi
-            ./SignOutput/wedodesk-*.exe
+            ./SignOutput/wedodesk-${{ env.VERSION }}.msi
+            ./SignOutput/wedodesk-${{ env.VERSION }}.exe
           if-no-files-found: error
 
   # The fallback for the flutter version, we use Sciter for 32bit Windows.
@@ -1763,35 +1762,25 @@ jobs:
           # env.ANDROID_SIGN_TOOL_VERSION is set by Step "Setup sign tool version variable"
           BUILD_TOOLS_VERSION: ${{ env.ANDROID_SIGN_TOOL_VERSION }}
 
-      - name: Upload Artifacts
-        if: env.ANDROID_SIGNING_KEY != null && env.UPLOAD_ARTIFACT == 'true'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
-          path: ${{steps.sign-rustdesk.outputs.signedReleaseFile}}
-
-      - name: Upload signed Android WeDoDesk artifact
-        if: env.ANDROID_SIGNING_KEY != null && env.UPLOAD_ARTIFACT == 'true'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: wedodesk-android-${{ matrix.job.arch }}
-          path: ${{steps.sign-rustdesk.outputs.signedReleaseFile}}
-          if-no-files-found: error
-
       - name: Rename Android WeDoDesk artifact
-        if: env.ANDROID_SIGNING_KEY == null && env.UPLOAD_ARTIFACT == 'true'
+        if: env.UPLOAD_ARTIFACT == 'true'
         shell: bash
         run: |
-          for f in signed-apk/rustdesk-*.apk; do
-            [ -e "$f" ] && mv "$f" "${f/\/rustdesk-/\/wedodesk-}"
-          done
+          SRC="${{ steps.sign-rustdesk.outputs.signedReleaseFile }}"
+          if [ -n "$SRC" ] && [ -e "$SRC" ]; then
+            mv "$SRC" "signed-apk/wedodesk-${{ env.VERSION }}.apk"
+          else
+            for f in signed-apk/rustdesk-*.apk; do
+              [ -e "$f" ] && mv "$f" "signed-apk/wedodesk-${{ env.VERSION }}.apk" && break
+            done
+          fi
 
-      - name: Upload unsigned Android WeDoDesk artifact
-        if: env.ANDROID_SIGNING_KEY == null && env.UPLOAD_ARTIFACT == 'true'
+      - name: Upload Android WeDoDesk artifact
+        if: env.UPLOAD_ARTIFACT == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: wedodesk-android-${{ matrix.job.arch }}
-          path: signed-apk/wedodesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
+          path: signed-apk/wedodesk-${{ env.VERSION }}.apk
           if-no-files-found: error
 
   build-rustdesk-android-universal:
