@@ -194,6 +194,9 @@ jobs:
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
+          s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
+          s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
+          s = s.replace('https://rustdesk.com/docs/en/', 'https://desk.tiwedo.com.br/')
           s = s.replace('&["rs-ny.rustdesk.com"]', f'&["{os.environ["WEDO_SERVER"]}"]')
           s = s.replace('OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', os.environ["WEDO_KEY"])
           with open(p, "w", encoding="utf-8") as f:
@@ -429,7 +432,7 @@ jobs:
         if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA == 'true'
         shell: powershell
         run: |
-          $reportedVersion = (& ".\rustdesk\rustdesk.exe" --version | Out-String).Trim()
+          $reportedVersion = (& ".\rustdesk\WeDoDesk.exe" --version | Out-String).Trim()
           if ($LASTEXITCODE -ne 0) {
             throw "rustdesk --version exited with $LASTEXITCODE"
           }
@@ -455,7 +458,7 @@ jobs:
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -e rustdesk.exe -l 11 -t "${{ matrix.job.target }}" --exclude-exe
+          python3 ./generate.py -f ../../rustdesk/ -e WeDoDesk.exe -l 11 -t "${{ matrix.job.target }}" --exclude-exe
           popd
           mkdir -p ./packer-template
           cp ./target/${{ matrix.job.target }}/release/rustdesk-portable-packer.exe ./packer-template/rustdesk-template-${{ matrix.job.arch }}.exe
@@ -475,7 +478,7 @@ jobs:
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
+          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/WeDoDesk.exe
           popd
           mkdir -p ./SignOutput
           mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
@@ -496,7 +499,7 @@ jobs:
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
           pushd ./res/msi
-          python preprocess.py --arp -d ../../rustdesk
+          python preprocess.py --arp --app-name WeDoDesk --manufacturer "WeDo TI" -d ../../rustdesk
           nuget restore msi.sln
           $msiPlatform = if ('${{ matrix.job.arch }}' -eq 'aarch64') { 'ARM64' } else { 'x64' }
           msbuild msi.sln -p:Configuration=Release -p:Platform=$msiPlatform /p:TargetVersion=Windows10
@@ -526,7 +529,7 @@ jobs:
         run: |
           git checkout -- res/msi
           cp -r ./rustdesk ./rustdesk-msi-template
-          mv ./rustdesk-msi-template/rustdesk.exe ./rustdesk-msi-template/RDAPPNAM.exe
+          mv ./rustdesk-msi-template/WeDoDesk.exe ./rustdesk-msi-template/RDAPPNAM.exe
           Set-Content -Path ./rustdesk-msi-template/custom.txt -Value 'placeholder' -NoNewline
           $assets = './rustdesk-msi-template/data/flutter_assets/assets'
           New-Item -ItemType Directory -Force -Path $assets | Out-Null
@@ -582,15 +585,15 @@ jobs:
             [ -e "$f" ] && mv "$f" "${f/\/rustdesk-/\/wedodesk-}"
           done
 
-      - name: Publish Release
-        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+      - name: Upload Windows WeDoDesk artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA != 'true'
         with:
-          prerelease: true
-          tag_name: ${{ env.TAG_NAME }}
-          files: |
+          name: wedodesk-windows-${{ matrix.job.arch }}
+          path: |
             ./SignOutput/wedodesk-*.msi
             ./SignOutput/wedodesk-*.exe
+          if-no-files-found: error
 
   # The fallback for the flutter version, we use Sciter for 32bit Windows.
   build-for-windows-sciter:
@@ -849,6 +852,9 @@ jobs:
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
+          s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
+          s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
+          s = s.replace('https://rustdesk.com/docs/en/', 'https://desk.tiwedo.com.br/')
           s = s.replace('&["rs-ny.rustdesk.com"]', f'&["{os.environ["WEDO_SERVER"]}"]')
           s = s.replace('OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', os.environ["WEDO_KEY"])
           with open(p, "w", encoding="utf-8") as f:
@@ -1051,6 +1057,9 @@ jobs:
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
+          s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
+          s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
+          s = s.replace('https://rustdesk.com/docs/en/', 'https://desk.tiwedo.com.br/')
           s = s.replace('&["rs-ny.rustdesk.com"]', f'&["{os.environ["WEDO_SERVER"]}"]')
           s = s.replace('OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', os.environ["WEDO_KEY"])
           with open(p, "w", encoding="utf-8") as f:
@@ -1560,6 +1569,9 @@ jobs:
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
+          s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
+          s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
+          s = s.replace('https://rustdesk.com/docs/en/', 'https://desk.tiwedo.com.br/')
           s = s.replace('&["rs-ny.rustdesk.com"]', f'&["{os.environ["WEDO_SERVER"]}"]')
           s = s.replace('OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', os.environ["WEDO_KEY"])
           with open(p, "w", encoding="utf-8") as f:
@@ -1754,14 +1766,13 @@ jobs:
           name: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
           path: ${{steps.sign-rustdesk.outputs.signedReleaseFile}}
 
-      - name: Publish signed apk package
+      - name: Upload signed Android WeDoDesk artifact
         if: env.ANDROID_SIGNING_KEY != null && env.UPLOAD_ARTIFACT == 'true'
-        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          prerelease: true
-          tag_name: ${{ env.TAG_NAME }}
-          files: |
-            ${{steps.sign-rustdesk.outputs.signedReleaseFile}}
+          name: wedodesk-android-${{ matrix.job.arch }}
+          path: ${{steps.sign-rustdesk.outputs.signedReleaseFile}}
+          if-no-files-found: error
 
       - name: Rename Android WeDoDesk artifact
         if: env.ANDROID_SIGNING_KEY == null && env.UPLOAD_ARTIFACT == 'true'
@@ -1771,14 +1782,13 @@ jobs:
             [ -e "$f" ] && mv "$f" "${f/\/rustdesk-/\/wedodesk-}"
           done
 
-      - name: Publish unsigned apk package
+      - name: Upload unsigned Android WeDoDesk artifact
         if: env.ANDROID_SIGNING_KEY == null && env.UPLOAD_ARTIFACT == 'true'
-        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          prerelease: true
-          tag_name: ${{ env.TAG_NAME }}
-          files: |
-            signed-apk/wedodesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
+          name: wedodesk-android-${{ matrix.job.arch }}
+          path: signed-apk/wedodesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
+          if-no-files-found: error
 
   build-rustdesk-android-universal:
     if: false
@@ -1859,6 +1869,9 @@ jobs:
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
+          s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
+          s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
+          s = s.replace('https://rustdesk.com/docs/en/', 'https://desk.tiwedo.com.br/')
           s = s.replace('&["rs-ny.rustdesk.com"]', f'&["{os.environ["WEDO_SERVER"]}"]')
           s = s.replace('OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', os.environ["WEDO_KEY"])
           with open(p, "w", encoding="utf-8") as f:
@@ -3058,6 +3071,9 @@ jobs:
           with open(p, "r", encoding="utf-8") as f:
               s = f.read()
           s = s.replace('"RustDesk".to_owned()', '"WeDoDesk".to_owned()')
+          s = s.replace('"com.carriez".to_owned()', '"br.com.tiwedo".to_owned()')
+          s = s.replace('https://rustdesk.com/docs/en/manual/linux/#x11-required', 'https://desk.tiwedo.com.br/')
+          s = s.replace('https://rustdesk.com/docs/en/', 'https://desk.tiwedo.com.br/')
           s = s.replace('&["rs-ny.rustdesk.com"]', f'&["{os.environ["WEDO_SERVER"]}"]')
           s = s.replace('OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', os.environ["WEDO_KEY"])
           with open(p, "w", encoding="utf-8") as f:
