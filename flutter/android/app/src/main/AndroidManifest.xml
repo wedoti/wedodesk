@@ -29,7 +29,7 @@
     <application
         android:name=".MainApplication"
         android:icon="@mipmap/ic_launcher"
-        android:label="WeDoDesk"
+        android:label="WeDo Desk"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true">
 
@@ -49,7 +49,7 @@
             android:name=".InputService"
             android:enabled="true"
             android:exported="false"
-            android:label="WeDoDesk Input"
+            android:label="WeDo Desk Input"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
