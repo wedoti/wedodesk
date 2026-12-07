@@ -6,8 +6,8 @@
 
 		<Property Id="AddRemovePropertiesFile" Value="1" />
 
-		<!--STOP_SERVICE is set to 'Y'. Because the config value may be empty or 'Y'-->
-		<Property Id="STOP_SERVICE" Value="&apos;Y&apos;" />
+		<!--WeDo Desk always installs and starts the service and tray icon-->
+		<Property Id="STOP_SERVICE" Value="&apos;N&apos;" />
 
 		<Property Id="LAUNCH_TRAY_APP" Value="Y" />
 

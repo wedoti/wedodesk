@@ -1108,17 +1108,16 @@ class FfiModel with ChangeNotifier {
               if (pureId.isNotEmpty)
                 dialogButton(
                   'Try via public RustDesk',
-                  onPressed: () {
+                  onPressed: () async {
                     dialogManager.dismissAll();
-                    closeConnection();
-                    unawaited(connect(
+                    await connect(
                       dialogContext,
                       '$pureId@$publicServer?key=$publicKey',
-                      password: '',
                       isSharedPassword: false,
                       connToken: null,
                       fromLanDiscovery: false,
-                    ));
+                    );
+                    closeConnection();
                   },
                 ),
               dialogButton(
