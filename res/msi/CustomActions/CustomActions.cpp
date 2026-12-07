@@ -528,6 +528,7 @@ UINT __stdcall CreateStartService(__in MSIHANDLE hInstall)
     svcBinary = wcschr(svcParams, L';');
     if (svcBinary == NULL) {
         WcaLog(LOGMSG_STANDARD, "Failed to find binary : %ls", svcParams);
+        hr = E_INVALIDARG;
         goto LExit;
     }
     svcBinary[0] = L'\0';
@@ -537,8 +538,8 @@ UINT __stdcall CreateStartService(__in MSIHANDLE hInstall)
     ExitOnFailure(hr, "Failed to compose a resource identifier string");
     created = MyCreateServiceW(svcName, szSvcDisplayName, svcBinary);
     lastErr = GetLastError();
-    for (int retry = 0; !created && retry < 10 && lastErr == ERROR_SERVICE_MARKED_FOR_DELETE; ++retry) {
-        WcaLog(LOGMSG_STANDARD, "Service \"%ls\" marked for deletion, retrying create (%d/10).", svcName, retry + 1);
+    for (int retry = 0; !created && retry < 30 && lastErr == ERROR_SERVICE_MARKED_FOR_DELETE; ++retry) {
+        WcaLog(LOGMSG_STANDARD, "Service \"%ls\" marked for deletion, retrying create (%d/30).", svcName, retry + 1);
         Sleep(500);
         created = MyCreateServiceW(svcName, szSvcDisplayName, svcBinary);
         lastErr = GetLastError();
@@ -556,7 +557,7 @@ UINT __stdcall CreateStartService(__in MSIHANDLE hInstall)
         WcaLog(LOGMSG_STANDARD, "Failed to create service: \"%ls\", error: 0x%02X.", svcName, lastErr);
     }
 
-    if (IsServiceRunningW(svcName)) {
+    if ((created || lastErr == ERROR_SERVICE_EXISTS) && IsServiceRunningW(svcName)) {
         WcaLog(LOGMSG_STANDARD, "Service \"%ls\" is running.", svcName);
     }
     else {
@@ -664,10 +665,16 @@ UINT __stdcall TryStopDeleteService(__in MSIHANDLE hInstall)
     // Steps to reproduce: Install -> stop service in tray --> start service -> upgrade
     // Sleep(300);
 
-    // Or we can terminate the process
+    // Terminate any lingering service/tray processes so SCM finishes purging a deleted service before CreateStartService runs.
     hr = StringCchPrintfW(szExeFile, cchExeFile, L"%ls.exe", svcName);
     ExitOnFailure(hr, "Failed to compose a resource identifier string");
     TerminateProcessesByNameW(szExeFile, L"--not-in-use");
+    for (int w = 0; w < 20; ++w) {
+        if (!QueryServiceStatusExW(svcName, &svcStatus) && GetLastError() == ERROR_SERVICE_DOES_NOT_EXIST) {
+            break;
+        }
+        Sleep(250);
+    }
 
 LExit:
     if (pwzData) {
