@@ -5,6 +5,72 @@
 #include <iostream>
 #include <Windows.h>
 #include <strsafe.h>
+#include <AclAPI.h>
+
+#pragma comment(lib, "Advapi32.lib")
+
+static void GrantInteractiveServiceStartStopW(SC_HANDLE hService)
+{
+    DWORD cbNeeded = 0;
+    QueryServiceObjectSecurity(hService, DACL_SECURITY_INFORMATION, NULL, 0, &cbNeeded);
+    if (GetLastError() != ERROR_INSUFFICIENT_BUFFER || cbNeeded == 0) {
+        WcaLog(LOGMSG_STANDARD, "QueryServiceObjectSecurity size failed (%d)", GetLastError());
+        return;
+    }
+
+    PSECURITY_DESCRIPTOR pSD = (PSECURITY_DESCRIPTOR)LocalAlloc(LPTR, cbNeeded);
+    if (!pSD) {
+        return;
+    }
+
+    if (!QueryServiceObjectSecurity(hService, DACL_SECURITY_INFORMATION, pSD, cbNeeded, &cbNeeded)) {
+        WcaLog(LOGMSG_STANDARD, "QueryServiceObjectSecurity failed (%d)", GetLastError());
+        LocalFree(pSD);
+        return;
+    }
+
+    BOOL bDaclPresent = FALSE;
+    BOOL bDaclDefaulted = FALSE;
+    PACL pOldDacl = NULL;
+    if (!GetSecurityDescriptorDacl(pSD, &bDaclPresent, &pOldDacl, &bDaclDefaulted)) {
+        LocalFree(pSD);
+        return;
+    }
+
+    BYTE sidBuffer[SECURITY_MAX_SID_SIZE];
+    DWORD cbSid = sizeof(sidBuffer);
+    if (!CreateWellKnownSid(WinInteractiveSid, NULL, (PSID)sidBuffer, &cbSid)) {
+        LocalFree(pSD);
+        return;
+    }
+
+    EXPLICIT_ACCESS_W ea = { 0 };
+    ea.grfAccessPermissions = SERVICE_QUERY_STATUS | SERVICE_START | SERVICE_STOP;
+    ea.grfAccessMode = GRANT_ACCESS;
+    ea.grfInheritance = NO_INHERITANCE;
+    ea.Trustee.TrusteeForm = TRUSTEE_IS_SID;
+    ea.Trustee.TrusteeType = TRUSTEE_IS_WELL_KNOWN_GROUP;
+    ea.Trustee.ptstrName = (LPWSTR)sidBuffer;
+
+    PACL pNewDacl = NULL;
+    DWORD dwRes = SetEntriesInAclW(1, &ea, pOldDacl, &pNewDacl);
+    if (dwRes == ERROR_SUCCESS && pNewDacl != NULL) {
+        SECURITY_DESCRIPTOR sdNew;
+        if (InitializeSecurityDescriptor(&sdNew, SECURITY_DESCRIPTOR_REVISION) &&
+            SetSecurityDescriptorDacl(&sdNew, TRUE, pNewDacl, FALSE)) {
+            if (!SetServiceObjectSecurity(hService, DACL_SECURITY_INFORMATION, &sdNew)) {
+                WcaLog(LOGMSG_STANDARD, "SetServiceObjectSecurity failed (%d)", GetLastError());
+            } else {
+                WcaLog(LOGMSG_STANDARD, "Granted INTERACTIVE start/stop/status on service");
+            }
+        }
+        LocalFree(pNewDacl);
+    } else {
+        WcaLog(LOGMSG_STANDARD, "SetEntriesInAclW failed (%d)", dwRes);
+    }
+
+    LocalFree(pSD);
+}
 
 bool MyCreateServiceW(LPCWSTR serviceName, LPCWSTR displayName, LPCWSTR binaryPath)
 {
@@ -51,6 +117,7 @@ bool MyCreateServiceW(LPCWSTR serviceName, LPCWSTR displayName, LPCWSTR binaryPa
     else
     {
         WcaLog(LOGMSG_STANDARD, "Service installed successfully\n");
+        GrantInteractiveServiceStartStopW(schService);
     }
 
     CloseServiceHandle(schService);

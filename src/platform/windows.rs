@@ -3464,6 +3464,90 @@ pub fn install_service() -> bool {
     std::process::exit(0);
 }
 
+fn try_control_service_no_uac(stop: bool) -> ResultType<()> {
+    use windows_service::service::{ServiceAccess, ServiceState};
+    use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
+
+    let app_name = crate::get_app_name();
+    let access = if stop {
+        ServiceAccess::STOP | ServiceAccess::QUERY_STATUS
+    } else {
+        ServiceAccess::START | ServiceAccess::QUERY_STATUS
+    };
+    let manager = ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT)?;
+    let service = manager.open_service(&app_name, access)?;
+    let target_state = if stop {
+        ServiceState::Stopped
+    } else {
+        ServiceState::Running
+    };
+    if stop {
+        let status = service.query_status()?;
+        if status.current_state != ServiceState::Stopped {
+            let _ = service.stop();
+        }
+    } else {
+        let status = service.query_status()?;
+        if status.current_state != ServiceState::Running {
+            service.start(&[] as &[&str])?;
+        }
+    }
+    for _ in 0..20 {
+        if service.query_status()?.current_state == target_state {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+    Ok(())
+}
+
+/// Stops the Windows service (without deleting it or prompting UAC when
+/// interactive start/stop ACL is present), kills sibling app processes, and
+/// exits. Falls back to `uninstall_service` if unprivileged stop is denied.
+pub fn stop_service_and_exit() -> bool {
+    log::info!("Stopping service and exiting...");
+    Config::set_option("stop-service".into(), "Y".into());
+    if let Err(err) = try_control_service_no_uac(true) {
+        log::warn!("Unprivileged service stop failed ({err}), falling back to uninstall_service");
+        return uninstall_service(false, false);
+    }
+
+    let app_name = crate::get_app_name();
+    let self_filter = format!("PID ne {}", get_current_pid());
+    for args in [
+        vec!["/F", "/IM", WIN_TOPMOST_INJECTED_PROCESS_EXE],
+        vec!["/F", "/IM", &format!("{app_name}.exe"), "/FI", &self_filter],
+    ] {
+        let _ = std::process::Command::new("taskkill")
+            .args(args)
+            .creation_flags(winapi::um::winbase::CREATE_NO_WINDOW)
+            .output();
+    }
+    std::process::exit(0);
+}
+
+/// Called on normal GUI launch when installed: clears `stop-service = 'Y'`
+/// and ensures both the Windows service and the tray process are running.
+pub fn ensure_service_and_tray_running() {
+    if !is_installed() || config::is_outgoing_only() {
+        return;
+    }
+    if Config::get_option("stop-service") == "Y" {
+        Config::set_option("stop-service".into(), "".into());
+    }
+    if !is_self_service_running() {
+        if let Err(err) = try_control_service_no_uac(false) {
+            log::warn!("Unprivileged service start failed ({err}), falling back to install_service");
+            let _ = install_service();
+            return;
+        }
+    }
+    if !crate::check_process("--tray", false) {
+        let (_, _, _, exe) = get_install_info();
+        allow_err!(std::process::Command::new(&exe).arg("--tray").spawn());
+    }
+}
+
 /// Calculate the total size of a directory in KB
 /// Does not follow symlinks to prevent directory traversal attacks.
 fn get_directory_size_kb(path: &str) -> u64 {

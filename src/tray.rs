@@ -205,7 +205,11 @@ fn make_tray() -> hbb_common::ResultType<()> {
                         .unwrap()
                         .as_mut()
                         .map(|t| t.set_visible(false));
-                    if !crate::platform::uninstall_service(false, false) {
+                    #[cfg(windows)]
+                    let stop_failed = crate::platform::stop_service_and_exit();
+                    #[cfg(not(windows))]
+                    let stop_failed = crate::platform::uninstall_service(false, false);
+                    if !stop_failed {
                         *control_flow = ControlFlow::Exit;
                     }
                     // Still alive, so stopping the service failed or was cancelled
