@@ -508,6 +508,9 @@ UINT __stdcall CreateStartService(__in MSIHANDLE hInstall)
     LPWSTR svcBinary = NULL;
     wchar_t szSvcDisplayName[500] = { 0 };
     DWORD cchSvcDisplayName = sizeof(szSvcDisplayName) / sizeof(szSvcDisplayName[0]);
+    bool created = false;
+    DWORD lastErr = ERROR_SUCCESS;
+    SERVICE_STATUS_PROCESS finalStatus = { 0 };
 
     hr = WcaInitialize(hInstall, "CreateStartService");
     ExitOnFailure(hr, "Failed to initialize");
@@ -532,7 +535,15 @@ UINT __stdcall CreateStartService(__in MSIHANDLE hInstall)
 
     hr = StringCchPrintfW(szSvcDisplayName, cchSvcDisplayName, L"%ls Service", svcName);
     ExitOnFailure(hr, "Failed to compose a resource identifier string");
-    if (MyCreateServiceW(svcName, szSvcDisplayName, svcBinary)) {
+    created = MyCreateServiceW(svcName, szSvcDisplayName, svcBinary);
+    lastErr = GetLastError();
+    for (int retry = 0; !created && retry < 10 && lastErr == ERROR_SERVICE_MARKED_FOR_DELETE; ++retry) {
+        WcaLog(LOGMSG_STANDARD, "Service \"%ls\" marked for deletion, retrying create (%d/10).", svcName, retry + 1);
+        Sleep(500);
+        created = MyCreateServiceW(svcName, szSvcDisplayName, svcBinary);
+        lastErr = GetLastError();
+    }
+    if (created) {
         WcaLog(LOGMSG_STANDARD, "Service \"%ls\" is created.", svcName);
         if (MyStartServiceW(svcName)) {
             WcaLog(LOGMSG_STANDARD, "Service \"%ls\" is started.", svcName);
@@ -542,7 +553,7 @@ UINT __stdcall CreateStartService(__in MSIHANDLE hInstall)
         }
     }
     else {
-        WcaLog(LOGMSG_STANDARD, "Failed to create service: \"%ls\"", svcName);
+        WcaLog(LOGMSG_STANDARD, "Failed to create service: \"%ls\", error: 0x%02X.", svcName, lastErr);
     }
 
     if (IsServiceRunningW(svcName)) {
@@ -551,6 +562,23 @@ UINT __stdcall CreateStartService(__in MSIHANDLE hInstall)
     else {
         WcaLog(LOGMSG_STANDARD, "Service \"%ls\" is not running, try create and start service by shell", svcName);
         TryCreateStartServiceByShell(svcName, svcBinary, szSvcDisplayName);
+        for (int w = 0; w < 20; ++w) {
+            if (QueryServiceStatusExW(svcName, &finalStatus) && finalStatus.dwCurrentState == SERVICE_RUNNING) {
+                break;
+            }
+            Sleep(250);
+        }
+        if (!QueryServiceStatusExW(svcName, &finalStatus)) {
+            lastErr = GetLastError();
+            WcaLog(LOGMSG_STANDARD, "ERROR: Required service \"%ls\" is missing after creation attempts (error=0x%02X). Run %ls --install-service as Administrator.", svcName, lastErr, svcBinary);
+            hr = HRESULT_FROM_WIN32(lastErr != ERROR_SUCCESS ? lastErr : ERROR_SERVICE_DOES_NOT_EXIST);
+            goto LExit;
+        }
+        if (finalStatus.dwCurrentState != SERVICE_RUNNING) {
+            WcaLog(LOGMSG_STANDARD, "ERROR: Required service \"%ls\" exists in SCM but failed to reach RUNNING state (state=%lu). Run %ls --install-service as Administrator.", svcName, finalStatus.dwCurrentState, svcBinary);
+            hr = E_FAIL;
+            goto LExit;
+        }
     }
 
 LExit:
@@ -900,32 +928,41 @@ void TryCreateStartServiceByShell(LPWSTR svcName, LPWSTR svcBinary, LPWSTR szSvc
         WcaLog(LOGMSG_STANDARD, "Service \"%ls\" is created with shell.", svcName);
     }
 
-    // Query and log if the service is running.
-    for (int k = 0; k < 10; ++k) {
-        if (!QueryServiceStatusExW(svcName, &svcStatus)) {
-            lastErrorCode = GetLastError();
-            if (lastErrorCode == ERROR_SERVICE_DOES_NOT_EXIST) {
-                if (k == 29) {
-                    WcaLog(LOGMSG_STANDARD, "Failed to query service status: \"%ls\", service is not found.", svcName);
-                    return;
-                }
-                else {
-                    Sleep(100);
-                    continue;
-                }
-            }
-            // Break if the service exists.
-            WcaLog(LOGMSG_STANDARD, "Failed to query service status: \"%ls\", error: 0x%02X.", svcName, lastErrorCode);
+    // Wait for async ShellExecuteW(sc create) to register the service before starting it.
+    bool existsInScm = false;
+    for (int k = 0; k < 20; ++k) {
+        if (QueryServiceStatusExW(svcName, &svcStatus)) {
+            existsInScm = true;
             break;
         }
-        else {
-            if (svcStatus.dwCurrentState == SERVICE_RUNNING) {
+        lastErrorCode = GetLastError();
+        if (lastErrorCode != ERROR_SERVICE_DOES_NOT_EXIST) {
+            WcaLog(LOGMSG_STANDARD, "Failed to query service status: \"%ls\", error: 0x%02X.", svcName, lastErrorCode);
+            return;
+        }
+        Sleep(250);
+    }
+    if (!existsInScm) {
+        WcaLog(LOGMSG_STANDARD, "Failed to query service status: \"%ls\", service is not found after shell create.", svcName);
+        return;
+    }
+    if (svcStatus.dwCurrentState != SERVICE_RUNNING) {
+        if (!MyStartServiceW(svcName)) {
+            if (SUCCEEDED(StringCchPrintfW(szCmd, cchCmd, L"start %ls", svcName))) {
+                ShellExecuteW(NULL, L"open", L"sc", szCmd, NULL, SW_HIDE);
+            }
+        }
+        for (int k = 0; k < 20; ++k) {
+            if (QueryServiceStatusExW(svcName, &svcStatus) && svcStatus.dwCurrentState == SERVICE_RUNNING) {
                 WcaLog(LOGMSG_STANDARD, "Service \"%ls\" is running.", svcName);
                 return;
             }
-            WcaLog(LOGMSG_STANDARD, "Service \"%ls\" is not running.", svcName);
-            break;
+            Sleep(250);
         }
+        WcaLog(LOGMSG_STANDARD, "Service \"%ls\" is not running after shell start.", svcName);
+    }
+    else {
+        WcaLog(LOGMSG_STANDARD, "Service \"%ls\" is running.", svcName);
     }
 
     hr = StringCchPrintfW(szCmd, cchCmd, L"/c sc start %ls", svcName);

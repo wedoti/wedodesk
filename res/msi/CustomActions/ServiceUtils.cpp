@@ -19,7 +19,9 @@ bool MyCreateServiceW(LPCWSTR serviceName, LPCWSTR displayName, LPCWSTR binaryPa
 
     if (NULL == schSCManager)
     {
-        WcaLog(LOGMSG_STANDARD, "OpenSCManager failed (%d)\n", GetLastError());
+        DWORD err = GetLastError();
+        WcaLog(LOGMSG_STANDARD, "OpenSCManager failed (%d)\n", err);
+        SetLastError(err);
         return false;
     }
 
@@ -40,8 +42,10 @@ bool MyCreateServiceW(LPCWSTR serviceName, LPCWSTR displayName, LPCWSTR binaryPa
         NULL);                     // no password 
     if (schService == NULL)
     {
-        WcaLog(LOGMSG_STANDARD, "CreateService failed (%d)\n", GetLastError());
+        DWORD err = GetLastError();
+        WcaLog(LOGMSG_STANDARD, "CreateService failed (%d)\n", err);
         CloseServiceHandle(schSCManager);
+        SetLastError(err);
         return false;
     }
     else
