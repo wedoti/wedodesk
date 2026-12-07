@@ -2556,7 +2556,8 @@ connectMainDesktop(String id,
     String? password,
     String? connToken,
     bool? isSharedPassword,
-    String loginMethod = ''}) async {
+    String loginMethod = '',
+    bool fromLanDiscovery = false}) async {
   if (isFileTransfer) {
     await rustDeskWinManager.newFileTransfer(id,
         loginMethod: loginMethod,
@@ -2590,7 +2591,8 @@ connectMainDesktop(String id,
         loginMethod: loginMethod,
         password: password,
         isSharedPassword: isSharedPassword,
-        forceRelay: forceRelay);
+        forceRelay: forceRelay,
+        fromLanDiscovery: fromLanDiscovery);
   }
 }
 
@@ -2609,7 +2611,8 @@ connect(BuildContext context, String id,
     String? password,
     String? connToken,
     bool? isSharedPassword,
-    String loginMethod = ''}) async {
+    String loginMethod = '',
+    bool fromLanDiscovery = false}) async {
   if (id == '') return;
   if (!isDesktop || desktopType == DesktopType.main) {
     try {
@@ -2643,6 +2646,7 @@ connect(BuildContext context, String id,
         password: password,
         isSharedPassword: isSharedPassword,
         forceRelay: forceRelay,
+        fromLanDiscovery: fromLanDiscovery,
       );
     } else {
       await rustDeskWinManager.call(WindowType.Main, kWindowConnect, {

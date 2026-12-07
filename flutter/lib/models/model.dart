@@ -33,6 +33,7 @@ import 'package:tuple/tuple.dart';
 import 'package:image/image.dart' as img2;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:file_picker/file_picker.dart';
@@ -972,7 +973,8 @@ class FfiModel with ChangeNotifier {
       if (!hasRetry) {
         hasRetry = shouldAutoRetryOnOffline(type, title, text);
       }
-      showMsgBox(sessionId, type, title, text, link, hasRetry, dialogManager);
+      showMsgBox(sessionId, type, title, text, link, hasRetry, dialogManager,
+          peerId: peerId);
     }
   }
 
@@ -1064,7 +1066,7 @@ class FfiModel with ChangeNotifier {
   /// Show a message box with [type], [title] and [text].
   showMsgBox(SessionID sessionId, String type, String title, String text,
       String link, bool hasRetry, OverlayDialogManager dialogManager,
-      {bool? hasCancel}) async {
+      {bool? hasCancel, String peerId = ''}) async {
     final noteAllowed = parent.target != null &&
         allowAskForNoteAtEndOfConnection(parent.target, false) &&
         (title == "Connection Error" || type == "restarting");
@@ -1084,6 +1086,62 @@ class FfiModel with ChangeNotifier {
               ffi: ffi, type: type, title: title, text: text);
           closeConnection();
         };
+      }
+      if (parent.target?.fromLanDiscovery == true &&
+          text == 'ID does not exist') {
+        const lanIdNotExistKey =
+            'This computer appeared on the local network, but the WeDo server could not find the ID. It may be using another RustDesk server. You can try via public RustDesk (no saved passwords or trust; verify target identity) or download and install WeDo Desk on the computer receiving support.';
+        final pureId = peerId.split('@').first.trim();
+        const publicServer = 'rs-ny.rustdesk.com';
+        const publicKey = 'OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=';
+        dialogManager.dismissAll();
+        closeSession() {
+          dialogManager.dismissAll();
+          closeConnection();
+        }
+        dialogManager.show(
+          (setState, close, dialogContext) => CustomAlertDialog(
+            title: null,
+            content: SelectionArea(
+                child: msgboxContent(type, title, lanIdNotExistKey)),
+            actions: [
+              if (pureId.isNotEmpty)
+                dialogButton(
+                  'Try via public RustDesk',
+                  onPressed: () {
+                    dialogManager.dismissAll();
+                    closeConnection();
+                    unawaited(connect(
+                      dialogContext,
+                      '$pureId@$publicServer?key=$publicKey',
+                      password: '',
+                      isSharedPassword: false,
+                      connToken: null,
+                      fromLanDiscovery: false,
+                    ));
+                  },
+                ),
+              dialogButton(
+                'Download WeDo Desk',
+                onPressed: () =>
+                    launchUrl(Uri.parse('https://desk.tiwedo.com.br/')),
+                isOutline: true,
+              ),
+              dialogButton(
+                'Close',
+                onPressed: closeSession,
+                isOutline: true,
+              ),
+            ],
+            onSubmit: closeSession,
+            onCancel: closeSession,
+          ),
+          tag: '$sessionId-$type-$title-lan-id-not-exist',
+        );
+        _timer?.cancel();
+        _reconnects = 1;
+        _offlineReconnectStartTime = null;
+        return;
       }
       msgBox(sessionId, type, title, text, link, dialogManager,
           hasCancel: hasCancel,
@@ -4059,6 +4117,7 @@ class FFI {
   late final Peers recentPeersModel; // global
   late final Peers favoritePeersModel; // global
   late final Peers lanPeersModel; // global
+  bool fromLanDiscovery = false;
 
   // Terminal model registry for multiple terminals
   final Map<int, TerminalModel> _terminalModels = {};
@@ -4125,7 +4184,9 @@ class FFI {
     int? display,
     List<int>? displays,
     String loginMethod = '',
+    bool fromLanDiscovery = false,
   }) {
+    this.fromLanDiscovery = fromLanDiscovery;
     closed = false;
     if (isMobile) mobileReset();
     assert(

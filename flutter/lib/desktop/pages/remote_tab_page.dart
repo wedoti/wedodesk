@@ -103,6 +103,7 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
           switchUuid: params['switch_uuid'],
           forceRelay: params['forceRelay'],
           isSharedPassword: params['isSharedPassword'],
+          fromLanDiscovery: params['fromLanDiscovery'] == true,
         ),
       ));
       _update_remote_count();
