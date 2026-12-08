@@ -209,9 +209,14 @@ pub fn core_main() -> Option<CoreMainAction> {
     // listener, and a service that starts afterwards cannot take that endpoint
     // over, so it closes/kills the main window process (see
     // `stop_main_window_process`) and the window disappears into the tray.
+    // GUI only: `--service`, `--server`, `--tray` and the installer helpers must
+    // never start themselves here (the MSI runs `--service` while installing).
+    let is_gui_launch = args.is_empty() || crate::common::is_empty_uni_link(&args[0]);
     #[cfg(windows)]
-    crate::platform::ensure_service_and_tray_running();
-    if args.is_empty() || crate::common::is_empty_uni_link(&args[0]) {
+    if is_gui_launch {
+        crate::platform::ensure_service_and_tray_running();
+    }
+    if is_gui_launch {
         #[cfg(target_os = "macos")]
         {
             crate::platform::macos::try_remove_temp_update_dir(None);
@@ -722,6 +727,12 @@ pub fn core_main() -> Option<CoreMainAction> {
             }
             return None;
         }
+    }
+    // Non-empty GUI launches (e.g. `--connect`) reach this point only after the
+    // connection window is prepared; keep starting the service/tray for them.
+    #[cfg(windows)]
+    if !is_gui_launch {
+        crate::platform::ensure_service_and_tray_running();
     }
     //_async_logger_holder.map(|x| x.flush());
     #[cfg(feature = "flutter")]
