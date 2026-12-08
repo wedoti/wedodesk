@@ -3526,6 +3526,41 @@ pub fn stop_service_and_exit() -> bool {
     std::process::exit(0);
 }
 
+/// Waits until the service answers on the main IPC endpoint.
+///
+/// Used right after starting the service from the GUI: the GUI creates its own
+/// main IPC listener during startup, and a service that finds that endpoint
+/// already taken closes/kills the main window process to take over. Waiting
+/// here keeps the GUI from winning that race, so the window stays open.
+fn wait_for_service_main_ipc(timeout: std::time::Duration) -> bool {
+    // Run on its own thread so this never nests a runtime inside an existing one.
+    std::thread::spawn(move || {
+        let runtime = match tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(runtime) => runtime,
+            Err(err) => {
+                log::warn!("Failed to create runtime to wait for the service IPC: {err}");
+                return false;
+            }
+        };
+        let deadline = std::time::Instant::now() + timeout;
+        loop {
+            if runtime.block_on(crate::ipc::connect(500, "")).is_ok() {
+                return true;
+            }
+            if std::time::Instant::now() >= deadline {
+                log::warn!("Service main IPC did not answer within {:?}", timeout);
+                return false;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+    })
+    .join()
+    .unwrap_or(false)
+}
+
 /// Called on normal GUI launch when installed: clears `stop-service = 'Y'`
 /// and ensures both the Windows service and the tray process are running.
 pub fn ensure_service_and_tray_running() {
@@ -3541,6 +3576,9 @@ pub fn ensure_service_and_tray_running() {
             let _ = install_service();
             return;
         }
+        // Wait for the service to own the main IPC endpoint before the GUI
+        // starts listening on it.
+        wait_for_service_main_ipc(std::time::Duration::from_secs(8));
     }
     if !crate::check_process("--tray", false) {
         let (_, _, _, exe) = get_install_info();

@@ -205,6 +205,12 @@ pub fn core_main() -> Option<CoreMainAction> {
         crate::platform::elevate_or_run_as_system(click_setup, _is_elevate, _is_run_as_system);
         return None;
     }
+    // Must run before `start_server()` below: the GUI publishes its own main IPC
+    // listener, and a service that starts afterwards cannot take that endpoint
+    // over, so it closes/kills the main window process (see
+    // `stop_main_window_process`) and the window disappears into the tray.
+    #[cfg(windows)]
+    crate::platform::ensure_service_and_tray_running();
     if args.is_empty() || crate::common::is_empty_uni_link(&args[0]) {
         #[cfg(target_os = "macos")]
         {
@@ -718,8 +724,6 @@ pub fn core_main() -> Option<CoreMainAction> {
         }
     }
     //_async_logger_holder.map(|x| x.flush());
-    #[cfg(windows)]
-    crate::platform::ensure_service_and_tray_running();
     #[cfg(feature = "flutter")]
     return Some(CoreMainAction::StartUi(flutter_args));
     #[cfg(not(feature = "flutter"))]
